@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../data/models/chapter_model.dart';
 import '../../data/models/manga_model.dart';
+import '../providers/downloads_provider.dart';
 import '../providers/favorites_provider.dart';
 import '../providers/manga_provider.dart';
 import '../widgets/cover_image.dart';
@@ -131,7 +133,16 @@ class DetailScreen extends ConsumerWidget {
                         subtitle: chapter.publishedAt != null
                             ? Text(DateFormat.yMMMd().format(chapter.publishedAt!))
                             : null,
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _DownloadButton(
+                              manga: detail,
+                              chapter: chapter,
+                            ),
+                            const Icon(Icons.chevron_right),
+                          ],
+                        ),
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
@@ -162,6 +173,58 @@ class DetailScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+class _DownloadButton extends ConsumerWidget {
+  final MangaModel manga;
+  final ChapterModel chapter;
+
+  const _DownloadButton({required this.manga, required this.chapter});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(
+      downloadsStateProvider.select((m) => m[chapter.id]),
+    );
+
+    Future<void> onDownload() async {
+      final messenger = ScaffoldMessenger.of(context);
+      final notifier = ref.read(downloadsStateProvider.notifier);
+      final ok = await notifier.downloadChapter(
+        mangaId: manga.id,
+        mangaTitle: manga.title,
+        chapterId: chapter.id,
+        chapterTitle: chapter.displayTitle,
+        fetchImages: () =>
+            ref.read(mangaRepositoryProvider).getChapterImages(chapter.id),
+      );
+      messenger.showSnackBar(
+        SnackBar(content: Text(ok ? 'Chapter diunduh.' : 'Gagal mengunduh.')),
+      );
+    }
+
+    return switch (state) {
+      DownloadState.downloading => const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12),
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      DownloadState.done => IconButton(
+          icon: const Icon(Icons.download_done, color: Colors.green),
+          tooltip: 'Hapus unduhan',
+          onPressed: () =>
+              ref.read(downloadsStateProvider.notifier).removeDownload(chapter.id),
+        ),
+      _ => IconButton(
+          icon: const Icon(Icons.download_outlined),
+          tooltip: 'Unduh untuk offline',
+          onPressed: onDownload,
+        ),
+    };
   }
 }
 

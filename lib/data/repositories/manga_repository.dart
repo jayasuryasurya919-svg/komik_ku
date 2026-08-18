@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import '../../core/network/dio_client.dart';
 import '../models/chapter_model.dart';
 import '../models/genre_tag.dart';
@@ -8,12 +11,16 @@ class MangaRepository {
 
   MangaRepository({required this.dioClient});
 
-  Future<List<MangaModel>> getPopularManga({int limit = 20}) async {
+  Future<List<MangaModel>> getPopularManga({
+    int limit = 20,
+    int offset = 0,
+  }) async {
     final response = await dioClient.dio.get(
       '/manga',
       queryParameters: {
         'order[followedCount]': 'desc',
         'limit': limit,
+        'offset': offset,
         'includes[]': 'cover_art',
         'availableTranslatedLanguage[]': 'en',
         'contentRating[]': ['safe', 'suggestive'],
@@ -23,12 +30,16 @@ class MangaRepository {
     return _parseMangaList(response.data['data']);
   }
 
-  Future<List<MangaModel>> getLatestManga({int limit = 20}) async {
+  Future<List<MangaModel>> getLatestManga({
+    int limit = 20,
+    int offset = 0,
+  }) async {
     final response = await dioClient.dio.get(
       '/manga',
       queryParameters: {
         'order[latestUploadedChapter]': 'desc',
         'limit': limit,
+        'offset': offset,
         'includes[]': 'cover_art',
         'availableTranslatedLanguage[]': 'en',
         'contentRating[]': ['safe', 'suggestive'],
@@ -43,9 +54,11 @@ class MangaRepository {
     List<String> genres = const [],
     String? status,
     int limit = 30,
+    int offset = 0,
   }) async {
     final params = <String, dynamic>{
       'limit': limit,
+      'offset': offset,
       'includes[]': 'cover_art',
       'availableTranslatedLanguage[]': 'en',
       'contentRating[]': ['safe', 'suggestive'],
@@ -81,13 +94,14 @@ class MangaRepository {
       },
     );
     final data = response.data['data'] as List;
-    final chapters = data
-        .map((json) => ChapterModel.fromJson(json as Map<String, dynamic>))
-        .toList();
-
     final seen = <String>{};
     final result = <ChapterModel>[];
-    for (final chapter in chapters) {
+    for (final raw in data) {
+      final chapter =
+          ChapterModel.fromJson(raw as Map<String, dynamic>);
+      // Chapters hosted externally (externalUrl set) have no image data on
+      // MangaDex - the app cannot render them, so hide them from the list.
+      if (chapter.externalUrl != null) continue;
       final key = chapter.chapter ?? chapter.id;
       if (seen.add(key)) result.add(chapter);
     }
@@ -102,6 +116,14 @@ class MangaRepository {
     return data
         .map((fileName) => '$baseUrl/data/$hash/$fileName')
         .toList();
+  }
+
+  Future<Uint8List> fetchImageBytes(String url) async {
+    final response = await dioClient.dio.get<List<int>>(
+      url,
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(response.data ?? const []);
   }
 
   Future<List<GenreTag>> getGenreTags() async {

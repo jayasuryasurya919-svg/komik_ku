@@ -5,10 +5,11 @@ import '../../data/models/read_history.dart';
 import '../providers/history_provider.dart';
 import '../providers/manga_provider.dart';
 import '../widgets/cover_image.dart';
-import '../widgets/manga_card.dart';
+import '../widgets/paginated_manga_grid.dart';
 import 'detail_screen.dart';
 import 'favorites_screen.dart';
 import 'search_screen.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -76,6 +77,17 @@ class _MangaTabs extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Komik Ku'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.settings_outlined),
+              tooltip: 'Pengaturan',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                );
+              },
+            ),
+          ],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Populer'),
@@ -193,38 +205,31 @@ class _ContinueReading extends ConsumerWidget {
   }
 }
 
-class _MangaGrid extends ConsumerWidget {
-  final FutureProvider<List<MangaModel>> provider;
+class _MangaGrid<T extends AsyncNotifier<List<MangaModel>>>
+    extends ConsumerWidget {
+  final AsyncNotifierProvider<T, List<MangaModel>> provider;
 
   const _MangaGrid({required this.provider});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(provider);
-    return async.when(
-      data: (list) => GridView.builder(
-        padding: const EdgeInsets.all(12),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          childAspectRatio: 0.52,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-        ),
-        itemCount: list.length,
-        itemBuilder: (context, index) {
-          final manga = list[index];
-          return MangaCard(
-            manga: manga,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => DetailScreen(manga: manga)),
-              );
-            },
-          );
-        },
-      ),
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => Center(child: Text('Error: $error')),
+    final notifier = ref.read(provider.notifier);
+    if (notifier is! PagedMangaList) {
+      throw StateError('Notifier must implement PagedMangaList');
+    }
+    final paged = notifier as PagedMangaList;
+    return PaginatedMangaGrid(
+      async: async,
+      hasMore: paged.hasMore,
+      isLoadingMore: paged.loadingMore,
+      onRefresh: paged.refresh,
+      onLoadMore: paged.loadMore,
+      onTap: (manga) {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => DetailScreen(manga: manga)),
+        );
+      },
     );
   }
 }

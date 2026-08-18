@@ -36,7 +36,12 @@ class DnsOverrideHttpOverrides extends HttpOverrides {
   static final Map<String, _CachedIps> _cache = {};
 
   static bool _isMangaDexHost(String host) {
-    return host == 'mangadex.org' || host.endsWith('.mangadex.org');
+    // Covers both the API (api.mangadex.org / *.mangadex.org) and the image
+    // CDN, which is served from rotating subdomains of *.mangadex.network.
+    return host == 'mangadex.org' ||
+        host.endsWith('.mangadex.org') ||
+        host == 'mangadex.network' ||
+        host.endsWith('.mangadex.network');
   }
 
   @override

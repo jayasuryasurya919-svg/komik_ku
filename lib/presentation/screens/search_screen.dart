@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/manga_provider.dart';
-import '../widgets/manga_card.dart';
+import '../widgets/paginated_manga_grid.dart';
 import 'detail_screen.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -137,40 +137,50 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
           const Divider(height: 1),
           Expanded(
-            child: resultsAsync.when(
-              data: (list) => list.isEmpty
-                  ? const Center(child: Text('Tidak ada hasil.'))
-                  : GridView.builder(
-                      padding: const EdgeInsets.all(12),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        childAspectRatio: 0.52,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
-                      ),
-                      itemCount: list.length,
-                      itemBuilder: (context, index) {
-                        final manga = list[index];
-                        return MangaCard(
-                          manga: manga,
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => DetailScreen(manga: manga),
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
-              loading: () =>
-                  const Center(child: CircularProgressIndicator()),
-              error: (error, _) => Center(child: Text('Error: $error')),
+            child: PaginatedMangaGrid(
+              async: resultsAsync,
+              hasMore: resultsAsync.valueOrNull == null
+                  ? true
+                  : ref
+                      .read(searchResultsProvider.notifier)
+                      .hasMore,
+              isLoadingMore: ref.read(searchResultsProvider.notifier).loadingMore,
+              onRefresh: ref.read(searchResultsProvider.notifier).refresh,
+              onLoadMore: ref.read(searchResultsProvider.notifier).loadMore,
+              onTap: (manga) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => DetailScreen(manga: manga)),
+                );
+              },
+              emptyHint: const _SearchHint(),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SearchHint extends StatelessWidget {
+  const _SearchHint();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.search_off,
+          size: 56,
+          color: Theme.of(context).colorScheme.outline,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Ketik judul atau pilih genre untuk mulai mencari.',
+          style: TextStyle(color: Theme.of(context).colorScheme.outline),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 }

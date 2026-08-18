@@ -7,6 +7,7 @@ class ChapterModel {
   final DateTime? publishedAt;
   final int pages;
   final List<String> groups;
+  final String? externalUrl;
 
   ChapterModel({
     required this.id,
@@ -17,6 +18,7 @@ class ChapterModel {
     this.publishedAt,
     this.pages = 0,
     this.groups = const [],
+    this.externalUrl,
   });
 
   factory ChapterModel.fromJson(Map<String, dynamic> json) {
@@ -39,6 +41,7 @@ class ChapterModel {
       publishedAt: DateTime.tryParse(attributes['publishedAt'] as String? ?? ''),
       pages: attributes['pages'] as int? ?? 0,
       groups: groups,
+      externalUrl: attributes['externalUrl'] as String?,
     );
   }
 

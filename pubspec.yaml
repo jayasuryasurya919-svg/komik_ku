@@ -1,5 +1,5 @@
 name: komik_ku
-description: "A new Flutter project."
+description: "Komik Ku - Aplikasi baca manga (MangaDex) dengan dukungan favorit, riwayat, dan baca offline."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -40,9 +40,6 @@ dependencies:
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   intl: ^0.19.0
-  photo_view: ^0.15.0
-  cronet_http: ^1.9.0
-  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:
